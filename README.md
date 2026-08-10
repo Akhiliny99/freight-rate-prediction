@@ -1,25 +1,50 @@
-# Freight Rate Prediction Challenge
+# Freight Rate Prediction
 
-See `Freight_Rate_ML_Assessment.pdf` for the assessment instructions.
+Predicts freight load rates (`posted_rate`) using a gradient-boosted 
+tree model (scikit-learn HistGradientBoostingRegressor) trained on 
+`train-test.csv`.
 
-## What to do
+## How to run (Google Colab)
 
-1. Train and validate your model using `data/train_test.csv`.
-2. Predict every load in `data/validation.csv`. Each load has a unique `load_id`.
-3. Fill the matching `predicted_rate` values in `data/validation_predictions_template.csv` and save it as `validation_predictions.csv`.
-4. Predict every row in `data/december_chart_inputs.csv` by filling its `predicted_rate` column.
-5. Install the scorer requirements and run:
+1. Open `freight_rate.ipynb` in Google Colab
+2. Update the `folder` variable near the top to point to your own 
+   Google Drive folder containing the data files
+3. Run all cells in order (Runtime → Run all)
 
-```bash
-python -m pip install -r requirements.txt
-python score.py --predictions validation_predictions.csv --december-predictions data/december_chart_inputs.csv
-```
+This will:
+- Explore and clean the data
+- Train the model and print holdout validation accuracy
+- Generate `validation_predictions.csv` (12,000 predictions)
+- Generate the completed `december_chart_inputs.csv`
+- Run `score.py` to validate both files and produce the December chart
 
-The scorer validates both files and creates `scorer_results/candidate_december.png`.
+## Dependencies
 
-## Submit
+See `requirements.txt`. Installed automatically in Colab, or locally with:
 
-- GitHub repository containing your code, dependencies, and run instructions
-- `validation_predictions.csv`
-- PDF or DOCX report containing your validation, data split approach and `candidate_december.png`
-- 2-3 minute Loom link
+    pip install -r requirements.txt
+
+## Approach summary
+
+- **Split**: time-based (train Jan-Aug 2025, holdout Sep-Oct 2025) 
+  rather than random, since the real validation set (Nov-Dec) is a 
+  future, partly-unseen period, and 8 pickup cities in validation.csv 
+  never appear in training.
+- **Data-quality fixes**: negative weight values corrected with 
+  absolute value; missing weight/market_index handled natively by 
+  the model (no imputation needed).
+- **Model**: HistGradientBoostingRegressor trained on log(posted_rate), 
+  which balances accuracy across the wide price range ($57-$25,533).
+- **Result**: holdout MAE ≈ $119 vs. a flat rate-per-mile baseline of 
+  ≈ $291 (about 2.4x better).
+- **Unseen cities**: latitude/longitude coordinates used instead of 
+  city names, so the model generalizes to cities not seen in training.
+
+## Files
+
+- `freight_rate.ipynb` — full pipeline (explore, clean, train, predict, score)
+- `explore.py`, `val_explore.py` — exploration scripts
+- `score.py` — provided scorer/validator (unmodified)
+- `validation_predictions.csv` — final submission predictions
+- `december_chart_inputs.csv` — completed December predictions
+- `scorer_results/` — output chart from score.py
